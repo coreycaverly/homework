@@ -21,6 +21,7 @@
   lessons:
     - { name: "Area & Surface Area", slug: area-surface, emoji: "📐", added: 2026-11-05, quiz: true, blurb: "Area of triangles and polygons, surface area, and nets. (Unit 1)" }
     - { name: "Ratios, Rates & Percentages", slug: ratios, emoji: "🔢", added: 2026-11-05, quiz: true, blurb: "Equivalent ratios, unit rates, and percentages. (Unit 2)" }
+    - { name: "Unit 2 Test Review", slug: unit2-review, emoji: "🎯", added: 2026-12-01, quiz: false, blurb: "Deep-dive review for the Unit 2 test (ratios, rates & percentages) with a day-by-day plan." }
     - { name: "Fractions & Decimals", slug: fractions-decimals, emoji: "➗", added: 2026-11-05, quiz: true, blurb: "Dividing fractions and computing with decimals. (Unit 3)" }
     - { name: "Expressions & Equations", slug: expressions-equations, emoji: "✳️", added: 2026-11-05, quiz: true, blurb: "Expressions, exponents, and solving one-step equations. (Unit 4)" }
     - { name: "Proportional Relationships", slug: proportional, emoji: "📈", added: 2026-11-05, quiz: true, blurb: "Constant of proportionality, tables, graphs, and scale. (Unit 5)" }
