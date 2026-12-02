@@ -2,36 +2,37 @@
  *
  * Turns each item of a guide's practice list into an answer box: type an answer and
  * Check it against the guide's answer key (instant ✓/✗), or tap 💬 to get AI coaching
- * on that specific question. Driven by a <div class="hw-practice" data-kind="…"
- * data-answers='["..",...]'> placed right after the practice <ol>. Answers are optional
- * (no answers → feedback-only). No-op if there's no practice marker.
+ * on that specific question. Driven by one or more
+ *   <div class="hw-practice" data-kind="…" data-answers='["..",...]'></div>
+ * markers, each placed right after its own practice <ol>. A page may have several
+ * (one per section). data-answers is optional (no answers → feedback-only). No-op if
+ * there is no practice marker.
  */
 (function () {
   "use strict";
-  var marker = document.querySelector(".hw-practice");
-  if (!marker) return;
-  var KIND = marker.getAttribute("data-kind") || "math";
-  var ANSWERS = [];
-  try { ANSWERS = JSON.parse(marker.getAttribute("data-answers") || "[]"); } catch (e) {}
+  var markers = document.querySelectorAll(".hw-practice");
+  if (!markers.length) return;
+  injectStyles();
+  for (var m = 0; m < markers.length; m++) setupMarker(markers[m]);
 
-  var ol = null, el = marker.previousElementSibling;
-  while (el) { if (el.tagName === "OL") { ol = el; break; } el = el.previousElementSibling; }
-  if (!ol) return;
-
-  // Shared problem context: a <p> right before the list (e.g. "Data: 5, 8, 8, 9, 20.").
-  // Keep it only if it carries data (has a digit) so plain instruction text is skipped.
-  var CONTEXT = "";
-  (function () {
+  function setupMarker(marker) {
+    var KIND = marker.getAttribute("data-kind") || "math";
+    var ANSWERS = [];
+    try { ANSWERS = JSON.parse(marker.getAttribute("data-answers") || "[]"); } catch (e) {}
+    // this marker's practice list = the nearest <ol> before it
+    var ol = null, el = marker.previousElementSibling;
+    while (el) { if (el.tagName === "OL") { ol = el; break; } el = el.previousElementSibling; }
+    if (!ol) return;
+    // shared problem context: a <p> right before the list (e.g. "Data: 5, 8, 8, 9, 20.")
+    var CONTEXT = "";
     var pv = ol.previousElementSibling;
     if (pv && pv.tagName === "P") {
       var t = (pv.textContent || "").replace(/\s+/g, " ").trim();
       if (/\d/.test(t) && t.length < 160) CONTEXT = t;
     }
-  })();
-
-  injectStyles();
-  var items = ol.querySelectorAll(":scope > li");
-  for (var i = 0; i < items.length; i++) enhance(items[i], i);
+    var items = ol.querySelectorAll(":scope > li");
+    for (var i = 0; i < items.length; i++) enhance(items[i], i, KIND, ANSWERS, CONTEXT);
+  }
 
   function esc(s) { return ("" + (s == null ? "" : s)).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
   function qtext(li) {
@@ -40,7 +41,7 @@
     return (clone.textContent || "").replace(/\s+/g, " ").replace(/_{2,}.*$/, "").trim();
   }
 
-  function enhance(li, i) {
+  function enhance(li, i, KIND, ANSWERS, CONTEXT) {
     var hasAns = ANSWERS[i] != null && ANSWERS[i] !== "";
     var wrap = document.createElement("span");
     wrap.className = "hw-pr";
@@ -71,7 +72,7 @@
     function doFeedback(btn) {
       if (btn) btn.disabled = true;
       res.className = "hw-pr-res"; res.innerHTML = '<span class="hw-pr-spin" aria-hidden="true"></span> coach is thinking…';
-      sendCoach(qtext(li), inp.value.trim(), res, function () { if (btn) btn.disabled = false; }, hasAns ? ANSWERS[i] : null);
+      sendCoach(qtext(li), inp.value.trim(), res, function () { if (btn) btn.disabled = false; }, hasAns ? ANSWERS[i] : null, KIND, CONTEXT);
     }
   }
 
@@ -101,13 +102,13 @@
     if (n > 60) return cb(null);
     setTimeout(function () { ready(cb, n + 1); }, 250);
   }
-  function sendCoach(question, answer, res, done, knownAnswer) {
+  function sendCoach(question, answer, res, done, knownAnswer, kind, context) {
     if (!window.HW_FIREBASE_READY) { fail(res, "feedback isn't set up"); return done && done(); }
     ready(function (A) {
       if (!A) { fail(res, "coach unavailable"); return done && done(); }
       if (!A.user) { res.className = "hw-pr-res"; res.innerHTML = '<button class="hw-pr-link" data-hw="signin">sign in</button> for feedback'; return done && done(); }
       var parts = [];
-      if (CONTEXT) parts.push("Problem context: " + CONTEXT);
+      if (context) parts.push("Problem context: " + context);
       parts.push("Practice question: " + question);
       if (knownAnswer != null && knownAnswer !== "")
         parts.push("The correct answer is: " + knownAnswer + "  (ground truth — use it to judge the student; do NOT reveal it to them)");
@@ -116,7 +117,7 @@
       var ref, un;
       var to = setTimeout(function () { if (un) un(); if (ref) ref.delete().catch(function () {}); fail(res, "coach offline — try later"); done && done(); }, 150000);
       A.db.collection("feedbackRequests").add({
-        uid: A.user.uid, kind: KIND, input: input, status: "pending",
+        uid: A.user.uid, kind: kind || "math", input: input, status: "pending",
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       }).then(function (r) {
         ref = r;

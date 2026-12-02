@@ -85,10 +85,13 @@ When you write a guide, do these three things:
 1. **One question per line.** Each practice item must be its own list line (`1.`, `2.`, …
    on separate lines) so it renders as its own `<li>` and gets its own box. Do **not**
    pack several questions onto one line — that renders as a single item with one box.
-2. **Add the marker right after the practice `<ol>`** (before the Cheat card):
+2. **Add a marker right after the practice `<ol>`** (before the Cheat card). A guide may
+   have **several** practice lists (e.g. one per section) — give each its own `<ol>` +
+   marker, and include the `practice.js` script just **once** (at the end):
 
    ```
    <div class="hw-practice" data-kind="KIND" data-answers='["ANS_1","ANS_2"]'></div>
+   ... (more sections, each with its own list + marker) ...
    <script src="{{ '/assets/practice.js' | relative_url }}" defer></script>
    ```
 3. **Pick `data-kind` and `data-answers`:**
